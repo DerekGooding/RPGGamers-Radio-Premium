@@ -40,7 +40,7 @@ namespace GamerRadio.ViewModel.Pages
         public void PlayByButton(SongImage? songImage)
         {
             if (songImage is not SongImage s) return;
-            _mediaElementService.PlayMedia(s);
+            _ = _mediaElementService.PlayMedia(s);
         }
 
         [RelayCommand]

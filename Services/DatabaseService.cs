@@ -13,11 +13,15 @@ public class DatabaseService
     {
         using Stream stream = Application.GetContentStream(_database).Stream;
         using StreamReader reader = new(stream);
-        return [.. reader
-            .ReadToEnd()
-            .Split(Environment.NewLine)
-            .Where(line => !string.IsNullOrEmpty(line))
-            .Select(LineToSong)];
+
+        // ReadLine handles both CRLF and LF, so a line-ending change can't break parsing.
+        List<Song> songs = [];
+        while (reader.ReadLine() is string line)
+        {
+            if (!string.IsNullOrWhiteSpace(line))
+                songs.Add(LineToSong(line));
+        }
+        return songs;
     }
 
     private Song LineToSong(string line)

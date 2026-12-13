@@ -33,13 +33,14 @@ public class PreferencesService
     public string LoadAPI()
     {
         if (APIKey.Length == 0 && File.Exists(APIKeyFilePath))
-            APIKey = File.ReadAllText(APIKeyFilePath);
+            APIKey = File.ReadAllText(APIKeyFilePath).Trim();
         return APIKey;
     }
 
     public void SaveAPI(string apiKey)
     {
         APIKey = apiKey;
+        Directory.CreateDirectory(AppFolderPath); // First run: folder may not exist yet.
         File.WriteAllText(APIKeyFilePath, APIKey);
     }
 

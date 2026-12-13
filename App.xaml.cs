@@ -123,14 +123,22 @@ public partial class App
         SettingsViewModel.IsNotificationEnabled = NotificationOn;
         SettingsViewModel.NotificationCorner = NotificationCorner;
         dashboardViewModel.Volume = Volume;
-        foreach (int id in Favorites)
+
+        // IDs saved by older versions may no longer exist in the database; skip them instead of crashing.
+        Dictionary<int, Model.SongImage> songsById = songs.SongImages
+            .GroupBy(x => x.Song.Id)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        foreach (int id in Favorites.Distinct())
         {
-            songs.SongImages.First(x => x.Song.Id == id).IsFavorite = true;
-            FavoritesViewModel.Add(songs.SongImages.First(x => x.Song.Id == id));
+            if (!songsById.TryGetValue(id, out Model.SongImage? song)) continue;
+            song.IsFavorite = true;
+            FavoritesViewModel.Add(song);
         }
         foreach (int id in Blocked)
         {
-            songs.SongImages.First(x => x.Song.Id == id).IsIgnored = true;
+            if (songsById.TryGetValue(id, out Model.SongImage? song))
+                song.IsIgnored = true;
         }
     }
 
@@ -139,6 +147,38 @@ public partial class App
     /// </summary>
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        // For more info see https://docs.microsoft.com/en-us/dotnet/api/system.windows.application.dispatcherunhandledexception?view=windowsdesktop-6.0
+        LogException("Unhandled UI exception", e.Exception);
+        e.Handled = true;
+        MessageBox.Show(
+            $"Something went wrong:\n\n{e.Exception.Message}\n\nDetails were written to {LogFilePath}",
+            "RPGGamer Radio",
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
+    }
+
+    private static readonly string LogFilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RPGGamerRadio", "error.log");
+
+    static App()
+    {
+        // Exceptions from fire-and-forget tasks would otherwise vanish silently.
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            LogException("Unobserved task exception", e.Exception);
+            e.SetObserved();
+        };
+    }
+
+    private static void LogException(string context, Exception exception)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(LogFilePath)!);
+            File.AppendAllText(LogFilePath, $"[{DateTime.Now:O}] {context}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must never throw.
+        }
     }
 }

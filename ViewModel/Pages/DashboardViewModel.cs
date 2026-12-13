@@ -36,7 +36,7 @@ namespace GamerRadio.ViewModel.Pages
         private float _volume = 1.0f;
         partial void OnVolumeChanged(float value)
         {
-            _mediaElementService.OutputDevice.Volume = value;
+            _mediaElementService.Volume = value;
         }
 
         public DashboardViewModel(MediaElementService mediaElementService)
@@ -89,7 +89,8 @@ namespace GamerRadio.ViewModel.Pages
                 CurrentPoint = _mediaElementService.MP3Reader.CurrentTime.ToString(@"mm\:ss") ?? "00:00";
 
                 if (_isSeeking) return;
-                Progress = 100 * _mediaElementService.MP3Reader.CurrentTime.TotalSeconds / _mediaElementService.MP3Reader.TotalTime.TotalSeconds;
+                double total = _mediaElementService.MP3Reader.TotalTime.TotalSeconds;
+                Progress = total > 0 ? 100 * _mediaElementService.MP3Reader.CurrentTime.TotalSeconds / total : 0;
             }
         }
 

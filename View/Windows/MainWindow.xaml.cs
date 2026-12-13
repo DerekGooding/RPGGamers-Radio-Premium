@@ -37,8 +37,8 @@ public partial class MainWindow : INavigationWindow
         _notifyIcon = new NotifyIcon
         {
             Icon = bitmap,
-            ToolTip = "Game Radio Premium",
-            ContextMenu = new ()
+            TooltipText = "Game Radio Premium",
+            Menu = new ()
         };
 
 
@@ -50,7 +50,10 @@ public partial class MainWindow : INavigationWindow
         _settingsViewModel = settingsViewModel;
         _settingsViewModel.HandleMinimizeChange += MinimizeChange;
         SetupNotifyIcon();
-        _notifyIcon.IsEnabled = _settingsViewModel.MinToTray;
+
+        // The tray icon is never part of the visual tree, so it will not register itself
+        // (Wpf.Ui.Tray only auto-registers from OnRender). Register it manually once the window has a handle.
+        SourceInitialized += (_, _) => MinimizeChange(_settingsViewModel.MinToTray);
     }
 
     #region INavigationWindow methods
@@ -84,19 +87,20 @@ public partial class MainWindow : INavigationWindow
         Application.Current.Shutdown();
     }
 
-    INavigationView INavigationWindow.GetNavigation() => throw new NotImplementedException();
+    INavigationView INavigationWindow.GetNavigation() => RootNavigation;
 
-    public void SetServiceProvider(IServiceProvider serviceProvider) => throw new NotImplementedException();
+    public void SetServiceProvider(IServiceProvider serviceProvider) => RootNavigation.SetServiceProvider(serviceProvider);
 
     private void SetupNotifyIcon()
     {
         _notifyIcon.BeginInit();
-        _notifyIcon.ContextMenu.Items.Add(new MenuItem { Header = "Show", Command = new RelayCommand(ShowWindow) });
-        _notifyIcon.ContextMenu.Items.Add(new System.Windows.Controls.Separator());
-        _notifyIcon.ContextMenu.Items.Add(new MenuItem { Header = "Next Song", Command = new RelayCommand(_mediaElementService.PlayRandomSong) });
-        _notifyIcon.ContextMenu.Items.Add(new MenuItem { Header = "Puase/Play", Command = new RelayCommand(_mediaElementService.Pause) });
-        _notifyIcon.ContextMenu.Items.Add(new System.Windows.Controls.Separator());
-        _notifyIcon.ContextMenu.Items.Add(new MenuItem { Header = "Exit", Command = new RelayCommand(ExitApplication) });
+        var menu = _notifyIcon.Menu!;
+        menu.Items.Add(new MenuItem { Header = "Show", Command = new RelayCommand(ShowWindow) });
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(new MenuItem { Header = "Next Song", Command = new RelayCommand(_mediaElementService.PlayRandomSong) });
+        menu.Items.Add(new MenuItem { Header = "Pause/Play", Command = new RelayCommand(_mediaElementService.Pause) });
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(new MenuItem { Header = "Exit", Command = new RelayCommand(ExitApplication) });
 
         _notifyIcon.LeftDoubleClick += HandleLeftDoubleClick;
         _notifyIcon.EndInit();
@@ -106,7 +110,14 @@ public partial class MainWindow : INavigationWindow
 
     private void MinimizeChange(bool value)
     {
-        _notifyIcon.IsEnabled = value;
+        // Registration needs a window handle; SourceInitialized re-applies the setting once one exists.
+        if (new System.Windows.Interop.WindowInteropHelper(this).Handle == IntPtr.Zero)
+            return;
+
+        if (value && !_notifyIcon.IsRegistered)
+            _notifyIcon.Register();
+        else if (!value && _notifyIcon.IsRegistered)
+            _notifyIcon.Unregister();
     }
 
     private void ExitApplication()
@@ -118,7 +129,8 @@ public partial class MainWindow : INavigationWindow
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
-        if (_settingsViewModel.MinToTray && WindowState == WindowState.Minimized)
+        // Only hide when the tray icon actually exists, otherwise the app becomes unreachable.
+        if (_settingsViewModel.MinToTray && _notifyIcon.IsRegistered && WindowState == WindowState.Minimized)
         {
             Hide();
         }

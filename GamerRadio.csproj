@@ -178,7 +178,6 @@
     <None Remove="Assets\Backgrounds\Dragon%27s Dogma.jpg" />
     <None Remove="Assets\Backgrounds\Drammatica.jpg" />
     <None Remove="Assets\Backgrounds\Dreamfall The Longest Journey.jpg" />
-    <None Remove="Assets\Backgrounds\DÃ©jÃ  Vu.jpg" />
     <None Remove="Assets\Backgrounds\E.V.O. Search for Eden.jpg" />
     <None Remove="Assets\Backgrounds\Earnest Evans.jpg" />
     <None Remove="Assets\Backgrounds\Earth Bound.jpg" />
@@ -420,9 +419,6 @@
     <None Remove="Assets\Backgrounds\Pokemon Black &amp; White.jpg" />
     <None Remove="Assets\Backgrounds\Pokemon Ruby &amp; Sapphire.jpg" />
     <None Remove="Assets\Backgrounds\Pokemon Trading Card Game.jpg" />
-    <None Remove="Assets\Backgrounds\PokÃ©mon Black &amp; White.jpg" />
-    <None Remove="Assets\Backgrounds\PokÃ©mon Ruby &amp; Sapphire.jpg" />
-    <None Remove="Assets\Backgrounds\PokÃ©mon Trading Card Game.jpg" />
     <None Remove="Assets\Backgrounds\Portal 2.jpg" />
     <None Remove="Assets\Backgrounds\Portal.jpg" />
     <None Remove="Assets\Backgrounds\Prince of Persia %282008%29.jpg" />
@@ -797,7 +793,6 @@
     <EmbeddedResource Include="Assets\Backgrounds\Dragon's Dogma.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Drammatica.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Dreamfall The Longest Journey.jpg" />
-    <EmbeddedResource Include="Assets\Backgrounds\DÃ©jÃ  Vu.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\E.V.O. Search for Eden.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Earnest Evans.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Earth Bound.jpg" />
@@ -1037,9 +1032,6 @@
     <EmbeddedResource Include="Assets\Backgrounds\Pokemon Black &amp; White.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Pokemon Ruby &amp; Sapphire.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Pokemon Trading Card Game.jpg" />
-    <EmbeddedResource Include="Assets\Backgrounds\PokÃ©mon Black &amp; White.jpg" />
-    <EmbeddedResource Include="Assets\Backgrounds\PokÃ©mon Ruby &amp; Sapphire.jpg" />
-    <EmbeddedResource Include="Assets\Backgrounds\PokÃ©mon Trading Card Game.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Portal 2.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Portal.jpg" />
     <EmbeddedResource Include="Assets\Backgrounds\Prince of Persia (2008).jpg" />
