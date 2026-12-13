@@ -42,9 +42,11 @@
                        CommandParameter="{Binding}"
                        Focusable="False"
                        Width="200" Height="250"
+                       HorizontalContentAlignment="Stretch"
                        ToolTip="{Binding Song.Title}">
                 <ui:Button.Content>
-                    <DockPanel>
+                    <!-- The button template centres content vertically, so the art needs an explicit height. -->
+                    <DockPanel Height="232">
                         <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom" Margin="0,4,48,0">
                             <TextBlock Text="{Binding Song.Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Song.Game, Mode=OneWay}" TextTrimming="CharacterEllipsis"
