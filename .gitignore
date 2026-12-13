@@ -401,3 +401,5 @@ FodyWeavers.xsd
 # vsFolders
 obj
 # bin
+# Per-user publish settings
+*.pubxml.user
