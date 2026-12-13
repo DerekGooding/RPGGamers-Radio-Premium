@@ -12,6 +12,28 @@
                 <ui:ThemesDictionary Theme="Dark" />
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
+
+            <!--
+                Right-click menu for any song. The element using it sets Tag to the page's view model
+                (a SongListViewModelBase) and its DataContext is the song.
+            -->
+            <ContextMenu x:Key="SongContextMenu" x:Shared="False"
+                         DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                <MenuItem Header="Play" Command="{Binding PlayByButtonCommand}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <MenuItem Header="Play next" Command="{Binding PlayNextCommand}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <MenuItem Header="Add to queue" Command="{Binding AddToQueueCommand}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <Separator />
+                <MenuItem Header="Favorite / unfavorite" Command="{Binding FavoriteCommand}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <MenuItem Header="Block / unblock" Command="{Binding IgnoreCommand}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                <Separator />
+                <MenuItem Header="Play this game's soundtrack" Command="{Binding PlayGameCommand}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            </ContextMenu>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

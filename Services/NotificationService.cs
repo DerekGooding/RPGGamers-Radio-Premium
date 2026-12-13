@@ -1,37 +1,51 @@
-﻿namespace GamerRadio.Services;
+﻿using GamerRadio.Model;
+using GamerRadio.View.Windows;
+using System.Diagnostics;
+using System.Windows.Media;
 
-public class NotificationService
+namespace GamerRadio.Services;
+
+/// <summary>Shows the song-change popup, following the notification settings.</summary>
+public class NotificationService(SettingsService settings)
 {
-    private bool isEnabled = true;
-    public bool IsEnabled
+    private readonly SettingsService _settings = settings;
+    private NotificationWindow? _current;
+
+    public Task ShowSongAsync(SongImage song)
     {
-        get { return isEnabled; }
-        set { isEnabled = value; HandleChange?.Invoke(); }
+        AppSettings s = _settings.Current;
+        if (!s.NotificationsEnabled || (s.NotifyOnlyWhenMinimized && IsMainWindowInView()))
+            return Task.CompletedTask;
+
+        return ShowAsync(song.Song.Game, song.Song.Title, s.NotificationShowArt ? song.Source : null);
     }
 
-    public async Task ShowNotificationAsync(string title, string message, int duration = 3000)
+    /// <summary>Shows a sample popup regardless of the enabled/minimized settings.</summary>
+    public Task ShowTestAsync(SongImage? sample)
+        => ShowAsync(
+            sample is { IsEmpty: false } ? sample.Song.Game : "RPGGamer Radio",
+            sample is { IsEmpty: false } ? sample.Song.Title : "This is how notifications look",
+            _settings.Current.NotificationShowArt ? sample?.Source : null);
+
+    private async Task ShowAsync(string title, string message, ImageSource? art)
     {
-        if(!IsEnabled) { return; }
         try
         {
-            await Application.Current.Dispatcher.Invoke(async () =>
-                    {
-                        var notification = new View.Windows.NotificationWindow(title, message)
-                        {
-                            Width = 300,
-                            Height = 100
-                        };
-                        await notification.ShowNotificationAsync(NotificationCorner, duration);
-                    });
+            // One popup at a time: a quick skip replaces the previous popup instead of stacking.
+            _current?.Close();
+
+            var notification = new NotificationWindow(title, message, art);
+            _current = notification;
+            int milliseconds = (int)(Math.Clamp(_settings.Current.NotificationSeconds, 1, 30) * 1000);
+            await notification.ShowNotificationAsync(_settings.Current.NotificationCorner, milliseconds);
         }
         catch (Exception ex)
         {
             // Called fire-and-forget; a failed popup must never take down playback.
-            System.Diagnostics.Debug.WriteLine($"Notification failed: {ex}");
+            Debug.WriteLine($"Notification failed: {ex}");
         }
     }
 
-    public Action? HandleChange;
-
-    public int NotificationCorner { get; set; } = 0;
+    private static bool IsMainWindowInView()
+        => Application.Current.MainWindow is { IsVisible: true, WindowState: not WindowState.Minimized };
 }

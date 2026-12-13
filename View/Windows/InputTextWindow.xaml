@@ -3,19 +3,25 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:GamerRadio.ViewModel.Windows"
-        
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
         ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         mc:Ignorable="d"
-        Title="InputTextWindow" Height="200" Width="400">
+        ExtendsContentIntoTitleBar="True"
+        WindowBackdropType="Mica"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Title="API key" Height="250" Width="460">
     <DockPanel>
-        <TextBlock Text="Input API Key from Tuber" DockPanel.Dock="Top" Margin="10"/>
-        <TextBox x:Name="APIField" DockPanel.Dock="Top" Margin="10"/>
-
-        <ui:Button Content="Accept" Appearance="Primary" DockPanel.Dock="Bottom" Margin="10" Click="OnOkClicked"/>
-        <Grid/>
+        <ui:TitleBar DockPanel.Dock="Top" Title="API key" ShowMaximize="False" ShowMinimize="False" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16">
+            <ui:Button Content="Cancel" Margin="0,0,8,0" Click="OnCancelClicked" IsCancel="True" />
+            <ui:Button Content="Save" Appearance="Primary" Click="OnOkClicked" IsDefault="True" />
+        </StackPanel>
+        <StackPanel Margin="16,0">
+            <TextBlock Text="Enter the API key you were given to stream songs." TextWrapping="Wrap" />
+            <ui:TextBox x:Name="APIField" Margin="0,12,0,0" PlaceholderText="Paste your key here" FontFamily="Consolas" />
+        </StackPanel>
     </DockPanel>
 </ui:FluentWindow>

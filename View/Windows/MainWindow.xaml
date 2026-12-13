@@ -4,11 +4,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GamerRadio.View.Windows"
+    xmlns:uc="clr-namespace:GamerRadio.View.UserControls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="{Binding ViewModel.ApplicationTitle, Mode=OneWay}"
     Width="1200"
-    Height="650"
+    Height="720"
+    MinWidth="860"
+    MinHeight="520"
     d:DataContext="{d:DesignInstance local:MainWindow,
                                      IsDesignTimeCreatable=True}"
     d:DesignHeight="450"
@@ -21,12 +24,22 @@
     WindowCornerPreference="Round"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="Taskbar">
+            <TaskbarItemInfo.ThumbButtonInfos>
+                <ThumbButtonInfo x:Name="ThumbPrevious" Description="Previous" />
+                <ThumbButtonInfo x:Name="ThumbPlayPause" Description="Play" />
+                <ThumbButtonInfo x:Name="ThumbNext" Description="Next" />
+            </TaskbarItemInfo.ThumbButtonInfos>
+        </TaskbarItemInfo>
+    </Window.TaskbarItemInfo>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <MediaElement x:Name="MyPlayer" LoadedBehavior="Manual"/>
         <ui:NavigationView
             x:Name="RootNavigation"
             Grid.Row="1"
@@ -48,16 +61,17 @@
             </ui:NavigationView.ContentOverlay>
         </ui:NavigationView>
 
+        <uc:MiniPlayer x:Name="MiniPlayer" Grid.Row="2" />
+
         <ContentPresenter
             x:Name="RootContentDialog"
             Grid.Row="0"
-            Grid.RowSpan="2" />
+            Grid.RowSpan="3" />
 
         <ui:TitleBar
             x:Name="TitleBar"
             Title="{Binding ViewModel.ApplicationTitle}"
             Grid.Row="0"
-            CloseWindowByDoubleClickOnIcon="True">
-        </ui:TitleBar>
+            CloseWindowByDoubleClickOnIcon="True" />
     </Grid>
 </ui:FluentWindow>

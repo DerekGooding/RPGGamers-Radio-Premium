@@ -5,6 +5,8 @@ namespace GamerRadio.Helpers;
 
 public class RectConverter : IMultiValueConverter
 {
+    public static RectConverter Instance { get; } = new();
+
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         if (values.Length == 2 &&

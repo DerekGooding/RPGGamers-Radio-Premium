@@ -1,38 +1,49 @@
-﻿using System.Windows.Media.Animation;
+﻿using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace GamerRadio.View.Windows;
 
 /// <summary>
-/// Interaction logic for NotificationWindow.xaml
+/// Song-change popup. Fades in, waits, fades out, closes.
 /// </summary>
 public partial class NotificationWindow : Window
 {
-    public NotificationWindow(string title, string message)
+    private bool _isFadingOut;
+    private bool _fadeCompleted;
+
+    public NotificationWindow(string title, string message, ImageSource? art)
     {
         InitializeComponent();
         TitleTextBlock.Text = title;
         MessageTextBlock.Text = message;
+        if (art is not null)
+        {
+            ArtBrush.ImageSource = art;
+            ArtBorder.Visibility = Visibility.Visible;
+        }
     }
 
-    public async Task ShowNotificationAsync(int cornerIndex, int duration = 3000)
+    public async Task ShowNotificationAsync(int cornerIndex, int duration)
     {
-        switch(cornerIndex)
+        Rect area = SystemParameters.WorkArea;
+        const double margin = 10;
+        switch (cornerIndex)
         {
-            case 0: //Top Right Corner
-                Top = SystemParameters.WorkArea.Top + 10;
-                Left = SystemParameters.WorkArea.Right - Width - 10;
+            case 0: // Top right
+                Top = area.Top + margin;
+                Left = area.Right - Width - margin;
                 break;
-            case 1: //Top Left Corner
-                Top = SystemParameters.WorkArea.Top + 10;
-                Left = SystemParameters.WorkArea.Left + 10;
+            case 1: // Top left
+                Top = area.Top + margin;
+                Left = area.Left + margin;
                 break;
-            case 2: //Bottom Right Corner
-                Top = SystemParameters.WorkArea.Bottom - Height - 10;
-                Left = SystemParameters.WorkArea.Right - Width - 10;
+            case 2: // Bottom right
+                Top = area.Bottom - Height - margin;
+                Left = area.Right - Width - margin;
                 break;
-            default: //Bottom Left Corner
-                Top = SystemParameters.WorkArea.Bottom - Height - 10;
-                Left = SystemParameters.WorkArea.Left + 10;
+            default: // Bottom left
+                Top = area.Bottom - Height - margin;
+                Left = area.Left + margin;
                 break;
         }
 
@@ -42,36 +53,30 @@ public partial class NotificationWindow : Window
         Close();
     }
 
-    private bool _isFadingOut;
-    private bool _fadeCompleted;
-
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        // Second pass (after the fade) or a fade already running: let it proceed / don't restart it.
+        // Second pass (after the fade): let it close.
         if (_fadeCompleted)
         {
             base.OnClosing(e);
             return;
         }
 
-        e.Cancel = true; // Cancel the default closing action
+        e.Cancel = true;
         if (_isFadingOut) return;
         _isFadingOut = true;
 
-        // Create fade-out animation
-        var fadeOutAnimation = new DoubleAnimation
+        var fadeOut = new DoubleAnimation
         {
             From = Opacity,
             To = 0,
-            Duration = TimeSpan.FromSeconds(0.5)
+            Duration = TimeSpan.FromSeconds(0.4),
         };
-
-        fadeOutAnimation.Completed += (s, a) =>
+        fadeOut.Completed += (_, _) =>
         {
-            _fadeCompleted = true; // Allow the window to close after the animation
+            _fadeCompleted = true;
             Close();
         };
-
-        BeginAnimation(OpacityProperty, fadeOutAnimation);
+        BeginAnimation(OpacityProperty, fadeOut);
     }
 }

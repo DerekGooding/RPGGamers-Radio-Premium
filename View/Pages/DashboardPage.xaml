@@ -5,76 +5,180 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="clr-namespace:GamerRadio.Helpers"
     xmlns:local="clr-namespace:GamerRadio.View.Pages"
+    xmlns:models="clr-namespace:GamerRadio.Model"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="DashboardPage"
     d:DataContext="{d:DesignInstance local:DashboardPage,
                                      IsDesignTimeCreatable=False}"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignHeight="600"
+    d:DesignWidth="1000"
     ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
     ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    x:Name="ParentPage">
     <Page.Resources>
-        <helpers:RectConverter x:Key="RectConverter" />
-        <helpers:PausePlayConverter x:Key="PausePlayConverter" />
+        <helpers:BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <helpers:NullToVisibilityConverter x:Key="NullToVis" />
+        <helpers:BoolToObjectConverter x:Key="CountToVis" TrueValue="{x:Static Visibility.Visible}" FalseValue="{x:Static Visibility.Collapsed}" />
+        <helpers:BoolToObjectConverter x:Key="CountToHidden" TrueValue="{x:Static Visibility.Collapsed}" FalseValue="{x:Static Visibility.Visible}" />
+        <helpers:BoolToObjectConverter x:Key="FavoriteText" TrueValue="Favorited" FalseValue="Favorite" />
+        <helpers:ScaleConverter x:Key="GameFontSize" Factor="0.034" Min="22" Max="44" />
+        <helpers:ScaleConverter x:Key="TitleFontSize" Factor="0.024" Min="16" Max="30" />
+        <helpers:ScaleConverter x:Key="ArtWidth" Factor="0.75" Min="120" Max="360" />
+
+        <!-- Small clickable card for up next / recently played. -->
+        <DataTemplate x:Key="SmallSongCard" DataType="{x:Type models:SongImage}">
+            <ui:Button Width="124" Padding="6" Margin="0,0,8,0" Appearance="Transparent"
+                       Tag="{Binding DataContext.ViewModel, ElementName=ParentPage}"
+                       ContextMenu="{StaticResource SongContextMenu}"
+                       Command="{Binding DataContext.ViewModel.PlayByButtonCommand, ElementName=ParentPage}"
+                       CommandParameter="{Binding}" ToolTip="{Binding Song.Title}">
+                <StackPanel>
+                    <Border Width="110" Height="80" CornerRadius="8">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Source}" Stretch="UniformToFill" />
+                        </Border.Background>
+                    </Border>
+                    <TextBlock Text="{Binding Song.Title}" FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Song.Game}" FontSize="11" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </ui:Button>
+        </DataTemplate>
     </Page.Resources>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+        <!-- Blurred art backdrop -->
+        <Border ClipToBounds="True" CornerRadius="12" Margin="-20,0,-20,0" IsHitTestVisible="False">
+            <Image Source="{Binding ViewModel.Radio.CurrentSong.Source}" Stretch="UniformToFill" Opacity="0.22">
+                <Image.Effect>
+                    <BlurEffect Radius="60" KernelType="Gaussian" RenderingBias="Performance" />
+                </Image.Effect>
+            </Image>
+        </Border>
 
-        <Grid Grid.Row="0">
-            <DockPanel>
-                <Border DockPanel.Dock="left" CornerRadius="20" Background="Transparent" HorizontalAlignment="Left" Width="264" Height="352">
+        <Grid Margin="0,0,0,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="200" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Hero: art + song + up next -->
+            <Grid x:Name="Hero" Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" CornerRadius="20" MaxHeight="480" VerticalAlignment="Top"
+                        Height="{Binding ActualHeight, ElementName=Hero}"
+                        Width="{Binding ActualHeight, ElementName=Hero, Converter={StaticResource ArtWidth}}"
+                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
                     <Border.Clip>
                         <RectangleGeometry RadiusX="20" RadiusY="20">
                             <RectangleGeometry.Rect>
-                                <MultiBinding Converter="{StaticResource RectConverter}">
-                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border}"/>
-                                    <Binding Path="ActualHeight" RelativeSource="{RelativeSource AncestorType=Border}"/>
+                                <MultiBinding Converter="{x:Static helpers:RectConverter.Instance}">
+                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border}" />
+                                    <Binding Path="ActualHeight" RelativeSource="{RelativeSource AncestorType=Border}" />
                                 </MultiBinding>
                             </RectangleGeometry.Rect>
                         </RectangleGeometry>
                     </Border.Clip>
-                    <Image Source="{Binding ViewModel.CurrentlyPlaying.Source}" Stretch="UniformToFill"/>
+                    <Image Source="{Binding ViewModel.Radio.CurrentSong.Source}" Stretch="UniformToFill" />
                 </Border>
-                <DockPanel VerticalAlignment="Center" Margin="30 0 0 0">
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding ViewModel.CurrentlyPlaying.Song.Game}" 
-                                FontSize="48" FontWeight="Bold"
-                                TextWrapping="WrapWithOverflow"/>
-                    <TextBlock Text="{Binding ViewModel.CurrentlyPlaying.Song.Title}" 
-                                FontSize="36" TextWrapping="WrapWithOverflow"/>
+
+                <DockPanel Grid.Column="1" Margin="28,0,0,0">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="{Binding ViewModel.Radio.CurrentSong.Song.Game}" FontWeight="Bold" TextWrapping="Wrap"
+                                   FontSize="{Binding ActualWidth, ElementName=ParentPage, Converter={StaticResource GameFontSize}}" />
+                        <TextBlock Text="{Binding ViewModel.Radio.CurrentSong.Song.Title}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   FontSize="{Binding ActualWidth, ElementName=ParentPage, Converter={StaticResource TitleFontSize}}" />
+                        <TextBlock Text="{Binding ViewModel.PlayerViewModel.ModeText}" Margin="0,8,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                        <WrapPanel Margin="0,16,0,0" Visibility="{Binding ViewModel.Radio.HasSong, Converter={StaticResource BoolToVis}}">
+                            <ui:Button Margin="0,0,8,8" Command="{Binding ViewModel.PlayerViewModel.ToggleFavoriteCommand}"
+                                       Content="{Binding ViewModel.Radio.CurrentSong.IsFavorite, Converter={StaticResource FavoriteText}}">
+                                <ui:Button.Icon>
+                                    <ui:SymbolIcon Symbol="Star24" Filled="{Binding ViewModel.Radio.CurrentSong.IsFavorite}" Foreground="Gold" />
+                                </ui:Button.Icon>
+                            </ui:Button>
+                            <ui:Button Margin="0,0,8,8" Content="Block" Command="{Binding ViewModel.PlayerViewModel.BlockCurrentCommand}"
+                                       Icon="{ui:SymbolIcon DismissCircle24}" ToolTip="Never play this song again (skips to the next)" />
+                            <ui:Button Margin="0,0,8,8" Content="Play this game" Command="{Binding ViewModel.PlayGameCommand}"
+                                       CommandParameter="{Binding ViewModel.Radio.CurrentSong}" Icon="{ui:SymbolIcon Album24}" />
+                            <ui:Button Margin="0,0,8,8" Content="Copy" Command="{Binding ViewModel.PlayerViewModel.CopyNowPlayingCommand}"
+                                       Icon="{ui:SymbolIcon Copy24}" ToolTip="Copy song and game to the clipboard" />
+                        </WrapPanel>
+
+                        <TextBlock Text="Press play or pick a song to start the radio."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,16,0,0"
+                                   Visibility="{Binding ViewModel.Radio.HasSong, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                    </StackPanel>
+
+                    <!-- Up next -->
+                    <StackPanel Margin="0,12,0,0" VerticalAlignment="Bottom">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Clear queue" Appearance="Transparent"
+                                       Command="{Binding ViewModel.ClearQueueCommand}"
+                                       Visibility="{Binding ViewModel.Radio.Queue.Count, Converter={StaticResource CountToVis}}" />
+                            <TextBlock Text="Up next" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding ViewModel.Radio.Queue}" MaxHeight="150" Margin="0,4,0,0"
+                                      Visibility="{Binding ViewModel.Radio.Queue.Count, Converter={StaticResource CountToVis}}">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:SongImage}">
+                                    <DockPanel Margin="0,2">
+                                        <ui:Button DockPanel.Dock="Right" Appearance="Transparent" BorderThickness="0" Padding="4"
+                                                   ToolTip="Remove from queue"
+                                                   Command="{Binding DataContext.ViewModel.RemoveFromQueueCommand, ElementName=ParentPage}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:SymbolIcon Symbol="Dismiss24" FontSize="12" />
+                                        </ui:Button>
+                                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding Song.Title, Mode=OneWay}" />
+                                            <Run Text=" – " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Run Text="{Binding Song.Game, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </TextBlock>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding ViewModel.Radio.Queue.Count, Converter={StaticResource CountToHidden}}">
+                            <Run Text="{Binding ViewModel.Radio.UpNext.Song.Title, Mode=OneWay}" />
+                            <Run Text=" – " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Run Text="{Binding ViewModel.Radio.UpNext.Song.Game, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </TextBlock>
+                        <TextBlock Text="Right-click any song and choose Play next or Add to queue."
+                                   FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Visibility="{Binding ViewModel.Radio.Queue.Count, Converter={StaticResource CountToHidden}}" />
+                    </StackPanel>
                 </DockPanel>
-            </DockPanel>
+            </Grid>
+
+            <!-- Recently played -->
+            <StackPanel Grid.Row="1" Visibility="{Binding ViewModel.Radio.RecentlyPlayed.Count, Converter={StaticResource CountToVis}}">
+                <TextBlock Text="Recently played" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding ViewModel.Radio.RecentlyPlayed}" ItemTemplate="{StaticResource SmallSongCard}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
         </Grid>
-
-        <!-- Playback Controls -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal"  HorizontalAlignment="Center" Margin="10">
-            <ui:Button Content="|◀" Command="{Binding ViewModel.PreviousCommand}" Margin="5"/>
-            <ui:Button Content="{Binding ViewModel.IsPlaying, Converter={StaticResource PausePlayConverter}}"
-                        Command="{Binding ViewModel.PauseCommand}"  Margin="5" />
-            <ui:Button Content="▶|" Command="{Binding ViewModel.PlayRandomSongCommand}" Margin="5"/>
-            <Slider Minimum="0" Maximum="1.0" Width="100" Value="{Binding ViewModel.Volume}" VerticalAlignment="Center" 
-                IsSnapToTickEnabled="True" TickFrequency="0.005" Loaded="Slider_Loaded"  />
-        </StackPanel>
-
-
-        <!-- Footer Section with Time Labels -->
-        <DockPanel Grid.Row="2" HorizontalAlignment="Center" Margin="10">
-            <Slider DockPanel.Dock="Top" Value="{Binding ViewModel.Progress}" 
-                    Height="10" Width="300" VerticalAlignment="Top" Margin="0 0 30 0"
-                    IsMoveToPointEnabled="True"
-                    x:Name="MySlider"
-                    Maximum="100"
-                    PreviewMouseDown="Slider_PreviewMouseDown"
-                    PreviewMouseUp="Slider_PreviewMouseUp"/>
-            <Label Content="{Binding ViewModel.CurrentPoint}" Width="50" HorizontalAlignment="Left" />
-            <Label Content="{Binding ViewModel.Duration}" Width="50" HorizontalAlignment="Right" />
-        </DockPanel>
     </Grid>
 </Page>

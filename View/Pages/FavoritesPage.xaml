@@ -20,20 +20,32 @@
     mc:Ignorable="d"
     x:Name="ParentPage">
     <Page.Resources>
-        <helpers:RectConverter x:Key="RectConverter" />
+        <helpers:BoolToObjectConverter x:Key="EmptyVisibility" TrueValue="{x:Static Visibility.Collapsed}" FalseValue="{x:Static Visibility.Visible}" />
     </Page.Resources>
 
-    <Grid >
-        <ui:VirtualizingItemsControl 
-        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-        ItemsSource="{Binding ViewModel.Favorites, Mode=OneWay}"
-        VirtualizingPanel.CacheLengthUnit="Item" >
-            <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type models:SongImage}">
-                    <uc:SongButton/>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ui:VirtualizingItemsControl >
-    </Grid>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <ui:Button Appearance="Primary" Command="{Binding ViewModel.ShuffleFavoritesCommand}"
+                       Icon="{ui:SymbolIcon ArrowShuffle24}" Content="Shuffle favorites" />
+            <TextBlock Text="{Binding ViewModel.Favorites.Count, StringFormat={}{0} songs}" Margin="16,0,0,0" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
 
+        <Grid>
+            <TextBlock Text="No favorites yet. Click the star on any song to add it here."
+                       HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding ViewModel.Favorites.Count, Converter={StaticResource EmptyVisibility}}" />
+            <ui:VirtualizingItemsControl
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                ItemsSource="{Binding ViewModel.Favorites, Mode=OneWay}"
+                VirtualizingPanel.CacheLengthUnit="Item">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:SongImage}">
+                        <uc:SongButton />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ui:VirtualizingItemsControl>
+        </Grid>
+    </DockPanel>
 </Page>

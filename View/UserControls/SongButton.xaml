@@ -1,19 +1,32 @@
 ﻿<UserControl x:Class="GamerRadio.View.UserControls.SongButton"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:helpers="clr-namespace:GamerRadio.Helpers"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:model="clr-namespace:GamerRadio.Model"
-             xmlns:local="clr-namespace:GamerRadio.View.UserControls"
-             mc:Ignorable="d" >
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance model:SongImage, IsDesignTimeCreatable=False}">
     <UserControl.Resources>
         <helpers:RectConverter x:Key="RectConverter" />
         <helpers:BooleanToVisibilityConverter x:Key="BoolToVis" />
     </UserControl.Resources>
-    
-    <Border CornerRadius="20" Background="Transparent" Margin="2.5" d:DataContext="{x:Type model:SongImage}">
+
+    <!-- Tag carries the page's view model for the shared right-click menu. -->
+    <Border x:Name="Tile" CornerRadius="20" Margin="2.5" BorderThickness="3" BorderBrush="Transparent"
+            Tag="{Binding DataContext.ViewModel, ElementName=ParentPage}"
+            ContextMenu="{StaticResource SongContextMenu}">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Style.Triggers>
+                    <!-- Highlight the song that's playing. -->
+                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
         <Border.Clip>
             <RectangleGeometry RadiusX="20" RadiusY="20">
                 <RectangleGeometry.Rect>
@@ -25,54 +38,48 @@
             </RectangleGeometry>
         </Border.Clip>
         <Grid>
-            <ui:Button Command="{Binding DataContext.ViewModel.PlayByButtonCommand, ElementName=ParentPage}" 
-                   CommandParameter="{Binding}"
-                   IsHitTestVisible="True"
-                   Focusable="False"
-                   Width="200" Height="250">
+            <ui:Button Command="{Binding DataContext.ViewModel.PlayByButtonCommand, ElementName=ParentPage}"
+                       CommandParameter="{Binding}"
+                       Focusable="False"
+                       Width="200" Height="250"
+                       ToolTip="{Binding Song.Title}">
                 <ui:Button.Content>
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
-                            <TextBlock Text="{Binding Song.Title, Mode=OneWay}" TextWrapping="WrapWithOverflow"/>
-                            <TextBlock Text="{Binding Song.Game, Mode=OneWay}" TextWrapping="WrapWithOverflow"/>
+                        <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom" Margin="0,4,48,0">
+                            <TextBlock Text="{Binding Song.Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Song.Game, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
-                        <Border CornerRadius="20" Background="Transparent" >
-                            <Border.Clip>
-                                <RectangleGeometry RadiusX="20" RadiusY="20">
-                                    <RectangleGeometry.Rect>
-                                        <MultiBinding Converter="{StaticResource RectConverter}">
-                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border}"/>
-                                            <Binding Path="ActualHeight" RelativeSource="{RelativeSource AncestorType=Border}"/>
-                                        </MultiBinding>
-                                    </RectangleGeometry.Rect>
-                                </RectangleGeometry>
-                            </Border.Clip>
-                            <Image Source="{Binding Source}" Stretch="UniformToFill"/>
+                        <Border CornerRadius="16">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Source}" Stretch="UniformToFill" />
+                            </Border.Background>
                         </Border>
                     </DockPanel>
                 </ui:Button.Content>
             </ui:Button>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="right" VerticalAlignment="Bottom" >
-                <ui:Button  Foreground="Yellow" Background="Transparent"
-                       BorderThickness="0"
-                       CornerRadius="15" FontSize="20"
-                       Command="{Binding DataContext.ViewModel.FavoriteCommand , ElementName=ParentPage}"
-                       CommandParameter="{Binding}">
-                <ui:Button.Icon>
-                    <ui:SymbolIcon Symbol="Star24" Filled="{Binding IsFavorite}" />
-                </ui:Button.Icon>
-            </ui:Button>
+            <!-- Now-playing badge -->
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="6,3" CornerRadius="8"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False"
+                    Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="MusicNote224" FontSize="12" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    <TextBlock Text="Playing" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </StackPanel>
+            </Border>
 
-            <ui:Button Foreground="Red"
-                       BorderThickness="0" Background="Transparent"
-                       CornerRadius="20" FontSize="20"
-                       Command="{Binding DataContext.ViewModel.IgnoreCommand , ElementName=ParentPage}"
-                       CommandParameter="{Binding}">
-                            <ui:Button.Icon>
-                                <ui:SymbolIcon Symbol="DismissCircle24" Filled="{Binding IsIgnored}" />
-                            </ui:Button.Icon>
-                        </ui:Button>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4">
+                <ui:Button Background="Transparent" BorderThickness="0" Padding="4" ToolTip="Favorite"
+                           Command="{Binding DataContext.ViewModel.FavoriteCommand, ElementName=ParentPage}"
+                           CommandParameter="{Binding}">
+                    <ui:SymbolIcon Symbol="Star24" Filled="{Binding IsFavorite}" Foreground="Gold" FontSize="18" />
+                </ui:Button>
+                <ui:Button Background="Transparent" BorderThickness="0" Padding="4" ToolTip="Block"
+                           Command="{Binding DataContext.ViewModel.IgnoreCommand, ElementName=ParentPage}"
+                           CommandParameter="{Binding}">
+                    <ui:SymbolIcon Symbol="DismissCircle24" Filled="{Binding IsIgnored}" Foreground="IndianRed" FontSize="18" />
+                </ui:Button>
             </StackPanel>
         </Grid>
     </Border>

@@ -16,10 +16,6 @@
     ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
-    <Page.Resources>
-        <helpers:RectConverter x:Key="RectConverter" />
-        <helpers:PausePlayConverter x:Key="PausePlayConverter" />
-    </Page.Resources>
 
     <Grid>
         <ui:TextBlock Text="Coming Soon" FontSize="56"/>

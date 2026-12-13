@@ -1,34 +1,35 @@
 ﻿<Window x:Class="GamerRadio.View.Windows.NotificationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Width="340" Height="100"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
         ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Focusable="False" IsHitTestVisible="False">
     <Window.Triggers>
         <EventTrigger RoutedEvent="Window.Loaded">
             <BeginStoryboard>
                 <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.5" />
-                </Storyboard>
-            </BeginStoryboard>
-        </EventTrigger>
-        <EventTrigger RoutedEvent="Window.Unloaded">
-            <BeginStoryboard>
-                <Storyboard>
-                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.5" />
+                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.4" />
                 </Storyboard>
             </BeginStoryboard>
         </EventTrigger>
     </Window.Triggers>
 
-    <Border CornerRadius="10" Background="{DynamicResource ApplicationBackgroundBrush}" Padding="10">
-
-        <StackPanel>
-            <TextBlock x:Name="TitleTextBlock" FontWeight="Bold" 
-                       FontSize="18" Margin="0,0,0,5" TextWrapping="Wrap" 
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-            <TextBlock x:Name="MessageTextBlock" TextWrapping="Wrap" 
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-        </StackPanel>
+    <Border CornerRadius="10" Background="{DynamicResource ApplicationBackgroundBrush}"
+            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" Padding="10">
+        <DockPanel>
+            <Border x:Name="ArtBorder" DockPanel.Dock="Left" Width="64" Height="76" CornerRadius="6"
+                    Margin="0,0,10,0" Visibility="Collapsed" ClipToBounds="True">
+                <Border.Background>
+                    <ImageBrush x:Name="ArtBrush" Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="TitleTextBlock" FontWeight="Bold" FontSize="16" Margin="0,0,0,4"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock x:Name="MessageTextBlock" TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </DockPanel>
     </Border>
 </Window>

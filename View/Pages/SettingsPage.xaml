@@ -10,61 +10,218 @@
     Title="SettingsPage"
     d:DataContext="{d:DesignInstance local:SettingsPage,
                                      IsDesignTimeCreatable=False}"
-    d:DesignHeight="450"
+    d:DesignHeight="900"
     d:DesignWidth="800"
     ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
     ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
     <Page.Resources>
-        <helpers:EnumToBooleanConverter x:Key="EnumToBooleanConverter" />
+        <helpers:BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <helpers:NullToVisibilityConverter x:Key="NullToVis" />
+
+        <Style x:Key="Row" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
     </Page.Resources>
 
-    <StackPanel>
-        <TextBlock
-            FontSize="20"
-            FontWeight="Medium"
-            Text="Personalization" />
-        <TextBlock FontSize="18"  Margin="0,12,0,0" Text="Theme" />
-        <RadioButton
-            Command="{Binding ViewModel.ChangeThemeCommand, Mode=OneWay}"
-            CommandParameter="theme_light"
-            Content="Light"
-            GroupName="themeSelect"
-            IsChecked="{Binding ViewModel.CurrentTheme, Converter={StaticResource EnumToBooleanConverter}, 
-            ConverterParameter=Light, Mode=OneWay}" />
-        <RadioButton
-            Command="{Binding ViewModel.ChangeThemeCommand, Mode=OneWay}"
-            CommandParameter="theme_dark"
-            Content="Dark"
-            GroupName="themeSelect"
-            IsChecked="{Binding ViewModel.CurrentTheme, Converter={StaticResource EnumToBooleanConverter}, 
-            ConverterParameter=Dark, Mode=OneWay}" />
-        <ui:TextBlock Text="Notifications" FontSize="18" Margin="0 12 0 0"/>
-        <ui:ToggleSwitch IsChecked="{Binding ViewModel.IsNotificationEnabled}" Content="Notification when Song change"
-                             ToolTip="Notifications popup in the top right of your screen and display on top of other application."/>
-        <ComboBox HorizontalAlignment="Left" SelectedIndex="{Binding ViewModel.NotificationCorner}">
-            <ComboBoxItem Content="Top Right"/>
-            <ComboBoxItem Content="Top Left"/>
-            <ComboBoxItem Content="Bottom Right"/>
-            <ComboBoxItem Content="Bottom Left"/>
-        </ComboBox>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,16,24">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
 
-        <ui:ToggleSwitch IsChecked="{Binding ViewModel.MinToTray}" Content="Tray Icon"
-                             ToolTip="The tray icon will remain when the application is minimized."/>
+            <!-- Appearance -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Color24}" IsExpanded="True" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <TextBlock Text="Theme" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton GroupName="Theme" Content="Use system" IsChecked="{Binding ViewModel.IsThemeSystem}" />
+                        <RadioButton GroupName="Theme" Content="Light" IsChecked="{Binding ViewModel.IsThemeLight}" />
+                        <RadioButton GroupName="Theme" Content="Dark" IsChecked="{Binding ViewModel.IsThemeDark}" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:CardExpander>
 
-        <TextBlock
-            Margin="0,24,0,0"
-            FontSize="20"
-            FontWeight="Medium"
-            Text="About" />
-        <TextBlock Margin="0,12,0,0" Text="{Binding ViewModel.AppVersion, Mode=OneWay}" />
-        <TextBlock Text="All rights go to RPGGamers Network. Visit and show your support!" />
-        <TextBlock>
-            <Hyperlink NavigateUri="http://www.rpgamers.net/radio/" RequestNavigate="Hyperlink_RequestNavigate">
-                http://www.rpgamers.net
-            </Hyperlink>
-        </TextBlock>
-        <TextBlock Text="Desktop app created by: Derek Gooding" />
-    </StackPanel>
+            <!-- Playback -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Play24}" IsExpanded="True" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Playback" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox DockPanel.Dock="Right" Width="240" SelectedIndex="{Binding ViewModel.ModeIndex}">
+                            <ComboBoxItem Content="Shuffle all" />
+                            <ComboBoxItem Content="Shuffle favorites" />
+                            <ComboBoxItem Content="Shuffle the current game" />
+                            <ComboBoxItem Content="Current game in order" />
+                        </ComboBox>
+                        <TextBlock Text="What plays next" Style="{StaticResource Label}" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:NumberBox DockPanel.Dock="Right" Width="140" Minimum="0" Maximum="500" SmallChange="10" MaxDecimalPlaces="0"
+                                      Value="{Binding ViewModel.AvoidRepeatCount, UpdateSourceTrigger=PropertyChanged}" />
+                        <StackPanel>
+                            <TextBlock Text="Avoid repeats" Style="{StaticResource Label}" />
+                            <TextBlock Text="Don't shuffle back to any of the last this-many songs." Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Slider Width="160" Minimum="0" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    Value="{Binding ViewModel.CrossfadeSeconds}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ViewModel.CrossfadeSeconds, StringFormat={}{0:0} s}" Width="36" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Crossfade" Style="{StaticResource Label}" />
+                            <TextBlock Text="Blend the end of a song into the next. 0 turns it off." Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.PreloadNext}"
+                                     Content="Load the next song early, so it starts with no gap" />
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.Player.RepeatOne}" Content="Repeat the current song" />
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.ResumeLastSong}" Content="Resume the last song when the app starts" />
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.AutoplayOnLaunch}" Content="Start playing when the app starts" />
+                </StackPanel>
+            </ui:CardExpander>
+
+            <!-- Window & tray -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Window24}" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Window &amp; tray" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.ShowTrayIcon}" Content="Show tray icon" />
+                    <ui:ToggleSwitch Margin="24,6,0,6" IsChecked="{Binding ViewModel.MinimizeToTray}" Content="Minimize to tray"
+                                     IsEnabled="{Binding ViewModel.ShowTrayIcon}" />
+                    <ui:ToggleSwitch Margin="24,6,0,6" IsChecked="{Binding ViewModel.CloseToTray}" Content="Close to tray (exit from the tray menu)"
+                                     IsEnabled="{Binding ViewModel.ShowTrayIcon}" />
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.StartWithWindows}" Content="Start with Windows" />
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.StartMinimized}" Content="Start minimized" />
+                </StackPanel>
+            </ui:CardExpander>
+
+            <!-- Notifications -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Alert24}" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Notifications" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.NotificationsEnabled}" Content="Show a popup when the song changes" />
+                    <StackPanel IsEnabled="{Binding ViewModel.NotificationsEnabled}">
+                        <DockPanel Style="{StaticResource Row}">
+                            <ComboBox DockPanel.Dock="Right" Width="200" SelectedIndex="{Binding ViewModel.NotificationCorner}">
+                                <ComboBoxItem Content="Top right" />
+                                <ComboBoxItem Content="Top left" />
+                                <ComboBoxItem Content="Bottom right" />
+                                <ComboBoxItem Content="Bottom left" />
+                            </ComboBox>
+                            <TextBlock Text="Position" Style="{StaticResource Label}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Slider Width="160" Minimum="1" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding ViewModel.NotificationSeconds}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ViewModel.NotificationSeconds, StringFormat={}{0:0} s}" Width="36" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="How long it stays" Style="{StaticResource Label}" />
+                        </DockPanel>
+                        <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.NotificationShowArt}" Content="Show the game's art" />
+                        <ui:ToggleSwitch Margin="0,6" IsChecked="{Binding ViewModel.NotifyOnlyWhenMinimized}" Content="Only when the app is minimized or hidden" />
+                    </StackPanel>
+                    <ui:Button Content="Test notification" Margin="0,8,0,0" Command="{Binding ViewModel.TestNotificationCommand}" />
+                </StackPanel>
+            </ui:CardExpander>
+
+            <!-- Account -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Key24}" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Account" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ui:Button Content="Change key" Command="{Binding ViewModel.ChangeKeyCommand}" Margin="0,0,8,0" />
+                            <ui:Button Content="Test key" Command="{Binding ViewModel.TestKeyCommand}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="API key" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding ViewModel.MaskedKey}" Style="{StaticResource Hint}" FontFamily="Consolas" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="{Binding ViewModel.KeyStatus}" Style="{StaticResource Hint}"
+                               Visibility="{Binding ViewModel.KeyStatus, Converter={StaticResource NullToVis}}" />
+                    <TextBlock Text="The key is stored encrypted for your Windows account." Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                </StackPanel>
+            </ui:CardExpander>
+
+            <!-- Library -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Library24}" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Library" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <ComboBox Width="140" ItemsSource="{Binding ViewModel.CacheOptions}" DisplayMemberPath="Label"
+                                      SelectedValuePath="Megabytes" SelectedValue="{Binding ViewModel.CacheLimitMb}" />
+                            <ui:Button Content="Clear cache" Margin="8,0,0,0" Command="{Binding ViewModel.ClearCacheCommand}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Song cache" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding ViewModel.CacheSizeText}" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <ui:Button Content="Manage blocked songs" Margin="0,0,8,8" Command="{Binding ViewModel.ManageBlockedCommand}" />
+                        <ui:Button Content="Unblock all" Margin="0,0,8,8" Command="{Binding ViewModel.UnblockAllCommand}" />
+                        <ui:Button Content="Clear favorites" Margin="0,0,8,8" Command="{Binding ViewModel.ClearFavoritesCommand}" />
+                        <ui:Button Content="Export favorites" Margin="0,0,8,8" Command="{Binding ViewModel.ExportLibraryCommand}" />
+                        <ui:Button Content="Import favorites" Margin="0,0,8,8" Command="{Binding ViewModel.ImportLibraryCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="Exports include favorites and blocked songs. Importing adds to what you have." Style="{StaticResource Hint}" />
+                </StackPanel>
+            </ui:CardExpander>
+
+            <!-- Integrations (only when a Discord application ID is configured) -->
+            <ui:CardExpander Icon="{ui:SymbolIcon PlugConnected24}" Margin="0,0,0,8"
+                             Visibility="{Binding ViewModel.IsDiscordAvailable, Converter={StaticResource BoolToVis}}">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="Integrations" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <ui:ToggleSwitch IsChecked="{Binding ViewModel.DiscordPresence}" Content="Show what I'm listening to on Discord" />
+            </ui:CardExpander>
+
+            <!-- About -->
+            <ui:CardExpander Icon="{ui:SymbolIcon Info24}" Margin="0,0,0,8">
+                <ui:CardExpander.Header>
+                    <TextBlock Text="About" FontSize="16" FontWeight="SemiBold" />
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <TextBlock Text="{Binding ViewModel.AppVersion}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <ui:Button Content="Check for updates" Command="{Binding ViewModel.CheckForUpdatesCommand}" />
+                        <TextBlock Text="{Binding ViewModel.UpdateStatus}" Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="All music rights belong to RPGGamers Network. Visit and show your support!" Margin="0,12,0,0" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,4,0,0">
+                        <ui:HyperlinkButton Content="rpgamers.net/radio" Command="{Binding ViewModel.OpenUrlCommand}"
+                                            CommandParameter="http://www.rpgamers.net/radio/" />
+                        <ui:HyperlinkButton Content="Source on GitHub" Command="{Binding ViewModel.OpenUrlCommand}"
+                                            CommandParameter="{Binding ViewModel.RepositoryUrl}" />
+                    </WrapPanel>
+                    <TextBlock Text="Desktop app created by Derek Gooding" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                </StackPanel>
+            </ui:CardExpander>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

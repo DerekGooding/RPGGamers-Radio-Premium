@@ -1,10 +1,15 @@
-﻿using GamerRadio.Services;
+﻿using GamerRadio.Helpers;
+using GamerRadio.Model;
+using GamerRadio.Services;
+using GamerRadio.ViewModel;
 using GamerRadio.ViewModel.Pages;
 using GamerRadio.ViewModel.Windows;
+using System.ComponentModel;
+using System.Windows.Interop;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Tray.Controls;
 
@@ -13,8 +18,10 @@ namespace GamerRadio.View.Windows;
 public partial class MainWindow : INavigationWindow
 {
     private readonly NotifyIcon _notifyIcon;
-    private readonly MediaElementService _mediaElementService;
-    private readonly SettingsViewModel _settingsViewModel;
+    private readonly PlayerViewModel _player;
+    private readonly SettingsService _settings;
+    private bool _isExiting;
+    private bool _hasNavigated;
 
     public MainWindowViewModel ViewModel { get; }
 
@@ -22,38 +29,42 @@ public partial class MainWindow : INavigationWindow
         MainWindowViewModel viewModel,
         INavigationViewPageProvider pageService,
         INavigationService navigationService,
-        MediaElementService mediaElementService,
         SnackbarService snackbarService,
-        SettingsViewModel settingsViewModel
-    )
+        PlayerViewModel playerViewModel,
+        SettingsViewModel settingsViewModel,
+        SettingsService settings)
     {
         ViewModel = viewModel;
         DataContext = this;
-
-        SystemThemeWatcher.Watch(this);
+        _player = playerViewModel;
+        _settings = settings;
 
         InitializeComponent();
-        var bitmap = new BitmapImage(new Uri("pack://application:,,,/Assets/Icons/radio.png"));
-        _notifyIcon = new NotifyIcon
-        {
-            Icon = bitmap,
-            TooltipText = "Game Radio Premium",
-            Menu = new ()
-        };
 
+        MiniPlayer.DataContext = playerViewModel;
 
         SetPageService(pageService);
-        _mediaElementService = mediaElementService;
-        //_mediaElementService.MediaElement = MyPlayer;
         navigationService.SetNavigationControl(RootNavigation);
         snackbarService.SetSnackbarPresenter(SnackbarPresenter);
-        _settingsViewModel = settingsViewModel;
-        _settingsViewModel.HandleMinimizeChange += MinimizeChange;
-        SetupNotifyIcon();
+
+        _notifyIcon = CreateNotifyIcon();
+        settingsViewModel.WindowSettingsChanged += (_, _) => ApplyTrayIcon();
+
+        SetupTaskbar();
+        _player.PropertyChanged += OnPlayerViewModelChanged;
+        _player.Player.PropertyChanged += OnPlayerChanged;
 
         // The tray icon is never part of the visual tree, so it will not register itself
-        // (Wpf.Ui.Tray only auto-registers from OnRender). Register it manually once the window has a handle.
-        SourceInitialized += (_, _) => MinimizeChange(_settingsViewModel.MinToTray);
+        // (Wpf.Ui.Tray only auto-registers from OnRender). Register it once the window has a handle.
+        SourceInitialized += (_, _) => ApplyTrayIcon();
+
+        // Navigate on first load; when starting hidden in the tray that's the first time it's shown.
+        Loaded += (_, _) =>
+        {
+            if (_hasNavigated) return;
+            _hasNavigated = true;
+            Navigate(typeof(Pages.DashboardPage));
+        };
     }
 
     #region INavigationWindow methods
@@ -64,20 +75,119 @@ public partial class MainWindow : INavigationWindow
 
     public void SetPageService(INavigationViewPageProvider pageService) => RootNavigation.SetPageProviderService(pageService);
 
-    private void ShowWindow()
-    {
-        Show();
-        WindowState = WindowState.Normal;
-        Activate();
-    }
+    public void SetServiceProvider(IServiceProvider serviceProvider) => RootNavigation.SetServiceProvider(serviceProvider);
+
+    INavigationView INavigationWindow.GetNavigation() => RootNavigation;
+
+    void INavigationWindow.ShowWindow() => ShowWindow();
 
     public void CloseWindow() => Close();
 
     #endregion INavigationWindow methods
 
-    /// <summary>
-    /// Raises the closed event.
-    /// </summary>
+    /// <summary>Shows the window as the "start minimized" setting asks.</summary>
+    public void ShowOnStartup()
+    {
+        AppSettings s = _settings.Current;
+        if (!s.StartMinimized)
+        {
+            ShowWindow();
+            return;
+        }
+
+        if (s.ShowTrayIcon && s.MinimizeToTray)
+        {
+            // Stay hidden in the tray; the handle is still needed for the tray icon.
+            new WindowInteropHelper(this).EnsureHandle();
+        }
+        else
+        {
+            WindowState = WindowState.Minimized;
+            Show();
+        }
+    }
+
+    private void ShowWindow()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    // ---- Tray ----
+
+    private NotifyIcon CreateNotifyIcon()
+    {
+        var icon = new NotifyIcon
+        {
+            Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/Icons/radio.png")),
+            TooltipText = _player.TrayTooltip,
+            Menu = new System.Windows.Controls.ContextMenu(),
+        };
+
+        icon.BeginInit();
+        System.Windows.Controls.ContextMenu menu = icon.Menu!;
+        menu.Items.Add(new MenuItem { Header = "Show", Command = new RelayCommand(ShowWindow) });
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(new MenuItem { Header = "Play / Pause", Command = _player.TogglePlayPauseCommand });
+        menu.Items.Add(new MenuItem { Header = "Next", Command = _player.NextCommand });
+        menu.Items.Add(new MenuItem { Header = "Previous", Command = _player.PreviousCommand });
+        menu.Items.Add(new MenuItem { Header = "Copy now playing", Command = _player.CopyNowPlayingCommand });
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(new MenuItem { Header = "Exit", Command = new RelayCommand(ExitApplication) });
+        // Wpf.Ui.Tray's delegate has mismatched nullability annotations; the handler is correct.
+#pragma warning disable CS8622
+        icon.LeftDoubleClick += OnTrayDoubleClick;
+#pragma warning restore CS8622
+        icon.EndInit();
+        return icon;
+    }
+
+    private void OnTrayDoubleClick(NotifyIcon sender, RoutedEventArgs e) => ShowWindow();
+
+    private void ApplyTrayIcon()
+    {
+        // Registration needs a window handle; SourceInitialized re-applies the setting once one exists.
+        if (new WindowInteropHelper(this).Handle == IntPtr.Zero)
+            return;
+
+        bool show = _settings.Current.ShowTrayIcon;
+        if (show && !_notifyIcon.IsRegistered)
+            _notifyIcon.Register();
+        else if (!show && _notifyIcon.IsRegistered)
+            _notifyIcon.Unregister();
+
+        // Never leave the window hidden with no tray icon to bring it back.
+        if (!_notifyIcon.IsRegistered && !IsVisible)
+            ShowWindow();
+    }
+
+    private void ExitApplication()
+    {
+        _isExiting = true;
+        Application.Current.Shutdown();
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        // Only hide when the tray icon actually exists, otherwise the app becomes unreachable.
+        if (WindowState == WindowState.Minimized && _settings.Current.MinimizeToTray && _notifyIcon.IsRegistered)
+            Hide();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_isExiting && _settings.Current.CloseToTray && _notifyIcon.IsRegistered)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        base.OnClosing(e);
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _notifyIcon.Dispose();
@@ -87,54 +197,40 @@ public partial class MainWindow : INavigationWindow
         Application.Current.Shutdown();
     }
 
-    INavigationView INavigationWindow.GetNavigation() => RootNavigation;
+    // ---- Taskbar ----
 
-    public void SetServiceProvider(IServiceProvider serviceProvider) => RootNavigation.SetServiceProvider(serviceProvider);
-
-    private void SetupNotifyIcon()
+    private void SetupTaskbar()
     {
-        _notifyIcon.BeginInit();
-        var menu = _notifyIcon.Menu!;
-        menu.Items.Add(new MenuItem { Header = "Show", Command = new RelayCommand(ShowWindow) });
-        menu.Items.Add(new System.Windows.Controls.Separator());
-        menu.Items.Add(new MenuItem { Header = "Next Song", Command = new RelayCommand(_mediaElementService.PlayRandomSong) });
-        menu.Items.Add(new MenuItem { Header = "Pause/Play", Command = new RelayCommand(_mediaElementService.Pause) });
-        menu.Items.Add(new System.Windows.Controls.Separator());
-        menu.Items.Add(new MenuItem { Header = "Exit", Command = new RelayCommand(ExitApplication) });
-
-        _notifyIcon.LeftDoubleClick += HandleLeftDoubleClick;
-        _notifyIcon.EndInit();
+        ThumbPrevious.ImageSource = GlyphImage.Create(GlyphImage.Previous);
+        ThumbPrevious.Command = _player.PreviousCommand;
+        ThumbPlayPause.ImageSource = GlyphImage.Create(GlyphImage.Play);
+        ThumbPlayPause.Command = _player.TogglePlayPauseCommand;
+        ThumbNext.ImageSource = GlyphImage.Create(GlyphImage.Next);
+        ThumbNext.Command = _player.NextCommand;
+        UpdateTaskbarState();
     }
 
-    private void HandleLeftDoubleClick(object? sender, RoutedEventArgs e) => ShowWindow();
-
-    private void MinimizeChange(bool value)
+    private void UpdateTaskbarState()
     {
-        // Registration needs a window handle; SourceInitialized re-applies the setting once one exists.
-        if (new System.Windows.Interop.WindowInteropHelper(this).Handle == IntPtr.Zero)
-            return;
-
-        if (value && !_notifyIcon.IsRegistered)
-            _notifyIcon.Register();
-        else if (!value && _notifyIcon.IsRegistered)
-            _notifyIcon.Unregister();
+        bool playing = _player.Player.IsPlaying;
+        ThumbPlayPause.ImageSource = GlyphImage.Create(playing ? GlyphImage.Pause : GlyphImage.Play);
+        ThumbPlayPause.Description = playing ? "Pause" : "Play";
+        Taskbar.ProgressState = !_player.Player.HasSong
+            ? TaskbarItemProgressState.None
+            : playing ? TaskbarItemProgressState.Normal : TaskbarItemProgressState.Paused;
     }
 
-    private void ExitApplication()
+    private void OnPlayerViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        _notifyIcon.Dispose();
-        Application.Current.Shutdown();
+        if (e.PropertyName == nameof(PlayerViewModel.Progress))
+            Taskbar.ProgressValue = _player.Progress / 100;
+        else if (e.PropertyName == nameof(PlayerViewModel.TrayTooltip))
+            _notifyIcon.TooltipText = _player.TrayTooltip;
     }
 
-    protected override void OnStateChanged(EventArgs e)
+    private void OnPlayerChanged(object? sender, PropertyChangedEventArgs e)
     {
-        base.OnStateChanged(e);
-        // Only hide when the tray icon actually exists, otherwise the app becomes unreachable.
-        if (_settingsViewModel.MinToTray && _notifyIcon.IsRegistered && WindowState == WindowState.Minimized)
-        {
-            Hide();
-        }
+        if (e.PropertyName is nameof(PlayerService.IsPlaying) or nameof(PlayerService.CurrentSong))
+            UpdateTaskbarState();
     }
-
-    void INavigationWindow.ShowWindow() => ShowWindow();
 }

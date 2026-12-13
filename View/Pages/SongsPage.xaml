@@ -17,76 +17,161 @@
     ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
     ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    ScrollViewer.CanContentScroll="False"
     mc:Ignorable="d"
     x:Name="ParentPage">
     <Page.Resources>
-        <helpers:RectConverter x:Key="RectConverter" />
         <helpers:BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <helpers:BoolToObjectConverter x:Key="PlayingWeight" TrueValue="{x:Static FontWeights.Bold}" FalseValue="{x:Static FontWeights.Normal}" />
+
+        <!-- One row of the compact list view. -->
+        <DataTemplate x:Key="SongRowTemplate" DataType="{x:Type models:SongImage}">
+            <Grid Height="48" Background="Transparent"
+                  Tag="{Binding DataContext.ViewModel, ElementName=ParentPage}"
+                  ContextMenu="{StaticResource SongContextMenu}">
+                <Grid.InputBindings>
+                    <MouseBinding Gesture="LeftDoubleClick"
+                                  Command="{Binding DataContext.ViewModel.PlayByButtonCommand, ElementName=ParentPage}"
+                                  CommandParameter="{Binding}" />
+                </Grid.InputBindings>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:Button Grid.Column="0" Appearance="Transparent" BorderThickness="0" Padding="6" ToolTip="Play"
+                           Command="{Binding DataContext.ViewModel.PlayByButtonCommand, ElementName=ParentPage}" CommandParameter="{Binding}">
+                    <ui:SymbolIcon Symbol="Play24" Filled="True" FontSize="14" />
+                </ui:Button>
+                <Border Grid.Column="1" Width="36" Height="36" CornerRadius="4">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding Source}" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+                <TextBlock Grid.Column="2" Text="{Binding Song.Title}" Margin="12,0" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" FontWeight="{Binding IsPlaying, Converter={StaticResource PlayingWeight}}" />
+                <TextBlock Grid.Column="3" Text="{Binding Song.Game}" Margin="0,0,12,0" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="4" Text="{Binding PlayCount, StringFormat={}{0} plays}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontSize="12" />
+                <StackPanel Grid.Column="5" Orientation="Horizontal">
+                    <ui:Button Appearance="Transparent" BorderThickness="0" Padding="6" ToolTip="Favorite"
+                               Command="{Binding DataContext.ViewModel.FavoriteCommand, ElementName=ParentPage}" CommandParameter="{Binding}">
+                        <ui:SymbolIcon Symbol="Star24" Filled="{Binding IsFavorite}" Foreground="Gold" FontSize="16" />
+                    </ui:Button>
+                    <ui:Button Appearance="Transparent" BorderThickness="0" Padding="6" ToolTip="Block"
+                               Command="{Binding DataContext.ViewModel.IgnoreCommand, ElementName=ParentPage}" CommandParameter="{Binding}">
+                        <ui:SymbolIcon Symbol="DismissCircle24" Filled="{Binding IsIgnored}" Foreground="IndianRed" FontSize="16" />
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
     </Page.Resources>
 
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-            <ui:TextBlock Text="Search" FontSize="20" VerticalAlignment="Center" Margin="0 0 15 0"/>
-            <ui:TextBox Text="{Binding ViewModel.Search, UpdateSourceTrigger=PropertyChanged}" 
-                        PlaceholderText="eg: Final Fantasy" Width="500" />
-            <CheckBox Margin="10 0 0 0" IsChecked="{Binding ViewModel.IsSorted, Mode=TwoWay}"/>
-            <ui:TextBlock Text="Sort By Game" VerticalAlignment="Center"/>
-        </StackPanel>
-        <Grid >
-            <ui:VirtualizingItemsControl 
-                Visibility="{Binding ViewModel.IsSorted, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"
+        <!-- Search, view switch -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <RadioButton GroupName="SongView" Content="Tiles" IsChecked="{Binding ViewModel.IsTiles}" MinWidth="0" Margin="8,0" />
+                <RadioButton GroupName="SongView" Content="List" IsChecked="{Binding ViewModel.IsList}" MinWidth="0" Margin="8,0" />
+                <RadioButton GroupName="SongView" Content="By game" IsChecked="{Binding ViewModel.IsByGame}" MinWidth="0" Margin="8,0" />
+            </StackPanel>
+            <ui:TextBox Text="{Binding ViewModel.Search, UpdateSourceTrigger=PropertyChanged}"
+                        PlaceholderText="Search songs or games, e.g. Final Fantasy" MaxWidth="520" HorizontalAlignment="Left"
+                        Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" />
+        </DockPanel>
+
+        <!-- Filter chips + count -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding ViewModel.ResultCount}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ListBox ItemsSource="{Binding ViewModel.FilterOptions}" SelectedValuePath="Filter"
+                     SelectedValue="{Binding ViewModel.Filter}" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Label}" Margin="4,0" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <Grid>
+            <!-- Tiles -->
+            <ui:VirtualizingItemsControl
+                Visibility="{Binding ViewModel.IsTiles, Converter={StaticResource BoolToVis}}"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 ItemsSource="{Binding ViewModel.SongImages, Mode=OneWay}"
-                VirtualizingPanel.CacheLengthUnit="Item" >
+                VirtualizingPanel.CacheLengthUnit="Item">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type models:SongImage}">
-                        <uc:SongButton/>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ui:VirtualizingItemsControl >
-
-            <ui:VirtualizingItemsControl 
-                Visibility="{Binding ViewModel.IsSorted, Converter={StaticResource BoolToVis}}"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                ItemsSource="{Binding ViewModel.GroupedSongImages}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <VirtualizingStackPanel Orientation="Vertical"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="50"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <!-- Group Header -->
-                            <TextBlock Grid.Row="0" Text="{Binding Game}" 
-                                       FontWeight="Bold" Margin="0,5" FontSize="20" />
-                            <!-- Horizontal List of SongImages -->
-                            <ui:ListView HorizontalAlignment="Left"
-                                         Grid.Row="1"
-                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" 
-                                         ItemsSource="{Binding SongImages}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate >
-                                    <DataTemplate DataType="{x:Type models:SongImage}">
-                                        <uc:SongButton/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ui:ListView>
-                        </Grid>
+                        <uc:SongButton />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ui:VirtualizingItemsControl>
-        </Grid>
 
+            <!-- Compact list -->
+            <ui:ListView
+                Visibility="{Binding ViewModel.IsList, Converter={StaticResource BoolToVis}}"
+                ItemsSource="{Binding ViewModel.SongImages, Mode=OneWay}"
+                ItemTemplate="{StaticResource SongRowTemplate}"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling" />
+
+            <!-- Grouped by game, with an A–Z jump bar -->
+            <DockPanel Visibility="{Binding ViewModel.IsByGame, Converter={StaticResource BoolToVis}}">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                    <ui:Button Content="Expand all" Appearance="Transparent" Command="{Binding ViewModel.ExpandAllCommand}" CommandParameter="true" />
+                    <ui:Button Content="Collapse all" Appearance="Transparent" Command="{Binding ViewModel.ExpandAllCommand}" CommandParameter="false" Margin="4,0,0,0" />
+                </StackPanel>
+                <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding ViewModel.Letters}" Margin="8,0,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Button Content="{Binding}" Appearance="Transparent" BorderThickness="0" Padding="6,1"
+                                       FontSize="11" Click="JumpToLetter" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:ListView x:Name="GroupList" ItemsSource="{Binding ViewModel.Groups, Mode=OneWay}"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
+                    <ui:ListView.ItemTemplate>
+                        <DataTemplate DataType="{x:Type models:SongGroup}">
+                            <Expander IsExpanded="{Binding IsExpanded}" Margin="0,2">
+                                <Expander.Header>
+                                    <DockPanel>
+                                        <ui:Button DockPanel.Dock="Right" Content="Play soundtrack" Appearance="Transparent" Margin="8,0"
+                                                   Command="{Binding DataContext.ViewModel.PlayGameCommand, ElementName=ParentPage}"
+                                                   CommandParameter="{Binding Songs[0]}" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Game}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </Expander.Header>
+                                <ItemsControl ItemsSource="{Binding Songs}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type models:SongImage}">
+                                            <uc:SongButton />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
+                        </DataTemplate>
+                    </ui:ListView.ItemTemplate>
+                </ui:ListView>
+            </DockPanel>
+        </Grid>
     </DockPanel>
 </Page>
