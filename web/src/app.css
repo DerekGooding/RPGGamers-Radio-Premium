@@ -1,0 +1,174 @@
+:root {
+  color-scheme: dark;
+  --bg: #1c1c1c;
+  --surface: #262626;
+  --card: #2b2b2b;
+  --card-strong: #363636;
+  --hover: rgb(255 255 255 / 0.07);
+  --border: rgb(255 255 255 / 0.1);
+  --text: #f2f2f2;
+  --text-2: #b4b4b4;
+  --text-3: #8a8a8a;
+  --accent: #4cc2ff;
+  --accent-text: #6ccbff;
+  --accent-soft: rgb(76 194 255 / 0.14);
+  --on-accent: #001a28;
+  --danger: #ff8a80;
+  --star: #f5c518;
+  --toast: #f2f2f2;
+  --toast-text: #1c1c1c;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f3f3;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-strong: #e6e6e6;
+  --hover: rgb(0 0 0 / 0.05);
+  --border: rgb(0 0 0 / 0.1);
+  --text: #1a1a1a;
+  --text-2: #5c5c5c;
+  --text-3: #8a8a8a;
+  --accent: #0067c0;
+  --accent-text: #005fb8;
+  --accent-soft: rgb(0 103 192 / 0.1);
+  --on-accent: #ffffff;
+  --danger: #c42b1c;
+  --star: #c99400;
+  --toast: #1a1a1a;
+  --toast-text: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    'Segoe UI Variable',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='text'],
+input[type='password'],
+input[type='search'],
+input[type='number'],
+select {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  /* 16px stops iOS zooming in when a field is focused. */
+  font-size: 16px;
+}
+
+input[type='range'] {
+  accent-color: var(--accent);
+}
+
+/* Shared controls */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--hover);
+}
+.icon-btn.on {
+  color: var(--star);
+}
+.icon-btn.selected {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.icon-btn.big {
+  width: 52px;
+  height: 52px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  background: var(--card-strong);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+.btn.danger {
+  color: var(--danger);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.link {
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

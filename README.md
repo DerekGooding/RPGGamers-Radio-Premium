@@ -27,3 +27,14 @@ More features planned to come! Once installed, click once should keep you up to 
 
 ### Known issue
 This no longer uses RPGRadio as the base foundation for this application. To use it, you'll require an API key to be issued specifically from me. There is no other option. 
+
+### Web and mobile version
+The same radio also runs in a browser and can be installed on a phone:
+**https://derekgooding.github.io/RPGGamers-Radio-Premium/**
+
+- **Android:** open it in Chrome, then tap **Install app** (or Settings → Install app inside the radio).
+- **iPhone/iPad:** open it in Safari, tap **Share**, then **Add to Home Screen**.
+
+It uses the same API key as the desktop app. You enter it once on each device; it's stored only in that browser on that device. Favorites can be exported from one app and imported into the other (Settings → Library).
+
+The web app's source is in [`web/`](web/README.md).
